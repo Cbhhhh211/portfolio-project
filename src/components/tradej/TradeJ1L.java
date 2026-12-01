@@ -39,7 +39,12 @@ public final class TradeJ1L extends TradeJSecondary {
 
     @Override
     public TradeJ newInstance() {
-        return new TradeJ1L();
+        try {
+            return this.getClass().getConstructor().newInstance();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(
+                    "Cannot construct object of type " + this.getClass());
+        }
     }
 
     @Override
