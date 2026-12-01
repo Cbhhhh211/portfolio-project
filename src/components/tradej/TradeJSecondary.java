@@ -18,12 +18,6 @@ public abstract class TradeJSecondary implements TradeJ {
      */
     private static final int HASH_MULTIPLIER = 31;
 
-    /**
-     * Initializes the secondary-method layer for a subclass.
-     */
-    protected TradeJSecondary() {
-    }
-
     @Override
     public long totalProfit() {
         TradeJ temporary = this.newInstance();
@@ -66,23 +60,7 @@ public abstract class TradeJSecondary implements TradeJ {
     public double winRate() {
         assert this.length() > 0 : "Violation of: this.length() > 0";
 
-        TradeJ temporary = this.newInstance();
-        int count = this.length();
-        int wins = 0;
-
-        while (this.length() > 0) {
-            int profit = this.removeLastTrade();
-            if (profit > 0) {
-                wins++;
-            }
-            temporary.addTrade(profit);
-        }
-
-        while (temporary.length() > 0) {
-            this.addTrade(temporary.removeLastTrade());
-        }
-
-        return PERCENT * wins / count;
+        return PERCENT * this.winningTrades() / this.length();
     }
 
     /**
@@ -125,40 +103,47 @@ public abstract class TradeJSecondary implements TradeJ {
      */
     @Override
     public boolean equals(Object obj) {
-        boolean equal = false;
-
         if (obj == this) {
-            equal = true;
-        } else if (obj instanceof TradeJ) {
-            TradeJ other = (TradeJ) obj;
-
-            if (this.length() == other.length()) {
-                TradeJ temporaryThis = this.newInstance();
-                TradeJ temporaryOther = other.newInstance();
-                equal = true;
-
-                // Equal lengths allow one result to be removed from each.
-                while (this.length() > 0) {
-                    int first = this.removeLastTrade();
-                    int second = other.removeLastTrade();
-
-                    if (first != second) {
-                        equal = false;
-                    }
-
-                    temporaryThis.addTrade(first);
-                    temporaryOther.addTrade(second);
-                }
-
-                // Restore both journals even when a difference was found.
-                while (temporaryThis.length() > 0) {
-                    this.addTrade(temporaryThis.removeLastTrade());
-                    other.addTrade(temporaryOther.removeLastTrade());
-                }
-            }
+            return true;
+        }
+        if (obj == null) {
+            return false;
+        }
+        if (!(obj instanceof TradeJ)) {
+            return false;
+        }
+        TradeJ other = (TradeJ) obj;
+        if (this.length() != other.length()) {
+            return false;
         }
 
-        return equal;
+        /*
+         * Lengths are equal, so compare the results one pair at a time. The
+         * loop always runs to the end (no early return) so that both journals
+         * can be fully restored afterward.
+         */
+        boolean result = true;
+        TradeJ temporaryThis = this.newInstance();
+        TradeJ temporaryOther = other.newInstance();
+
+        while (this.length() > 0) {
+            int thisProfit = this.removeLastTrade();
+            int otherProfit = other.removeLastTrade();
+
+            if (thisProfit != otherProfit) {
+                result = false;
+            }
+
+            temporaryThis.addTrade(thisProfit);
+            temporaryOther.addTrade(otherProfit);
+        }
+
+        while (temporaryThis.length() > 0) {
+            this.addTrade(temporaryThis.removeLastTrade());
+            other.addTrade(temporaryOther.removeLastTrade());
+        }
+
+        return result;
     }
 
     /**
