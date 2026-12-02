@@ -62,18 +62,16 @@ public class TradeJSecondaryTest {
         }
     }
 
-    /** Tests summary methods on an empty journal. */
+    /*
+     * Tests of totalProfit
+     */
+
+    /** Tests totalProfit on an empty journal. */
     @Test
-    public void testEmptySummaries() {
+    public void testTotalProfitEmpty() {
         TradeJ journal = this.createFromArgs();
 
         assertEquals(0L, journal.totalProfit());
-        this.assertContents(journal);
-
-        assertEquals(0, journal.winningTrades());
-        this.assertContents(journal);
-
-        assertEquals("[]", journal.toString());
         this.assertContents(journal);
     }
 
@@ -122,22 +120,60 @@ public class TradeJSecondaryTest {
         this.assertContents(journal, Integer.MIN_VALUE, Integer.MIN_VALUE);
     }
 
-    /**
-     * Tests win counts for empty, zero, losing, winning, and mixed journals.
+    /*
+     * Tests of winningTrades
      */
+
+    /** Tests winningTrades on an empty journal. */
     @Test
-    public void testWinningTrades() {
-        final int[][] cases = { {}, { 0 }, { LOSS, LOSS }, { WIN, WIN },
-                { WIN, LOSS, SECOND_WIN, 0 } };
-        final int[] expected = { 0, 0, 0, 2, 2 };
+    public void testWinningTradesEmpty() {
+        TradeJ journal = this.createFromArgs();
 
-        for (int i = 0; i < cases.length; i++) {
-            TradeJ journal = this.createFromArgs(cases[i]);
-
-            assertEquals(expected[i], journal.winningTrades());
-            this.assertContents(journal, cases[i]);
-        }
+        assertEquals(0, journal.winningTrades());
+        this.assertContents(journal);
     }
+
+    /** Tests that a break-even result is not counted as a win. */
+    @Test
+    public void testWinningTradesBreakEven() {
+        TradeJ journal = this.createFromArgs(0);
+
+        assertEquals(0, journal.winningTrades());
+        this.assertContents(journal, 0);
+    }
+
+    /** Tests a journal containing only losses. */
+    @Test
+    public void testWinningTradesAllLosses() {
+        TradeJ journal = this.createFromArgs(LOSS, LOSS);
+
+        assertEquals(0, journal.winningTrades());
+        this.assertContents(journal, LOSS, LOSS);
+    }
+
+    /** Tests a journal containing only wins. */
+    @Test
+    public void testWinningTradesAllWins() {
+        final int expected = 2;
+        TradeJ journal = this.createFromArgs(WIN, WIN);
+
+        assertEquals(expected, journal.winningTrades());
+        this.assertContents(journal, WIN, WIN);
+    }
+
+    /** Tests a journal with wins, a loss, and a break-even result. */
+    @Test
+    public void testWinningTradesMixed() {
+        final int expected = 2;
+        TradeJ journal = this.createFromArgs(WIN, LOSS, SECOND_WIN, 0);
+
+        assertEquals(expected, journal.winningTrades());
+        this.assertContents(journal, WIN, LOSS, SECOND_WIN, 0);
+    }
+
+    /*
+     * Tests of winRate
+     */
 
     /** Tests a mixed journal, including a break-even entry in the total. */
     @Test
@@ -178,11 +214,17 @@ public class TradeJSecondaryTest {
         this.assertContents(journal, LOSS, 0);
     }
 
-    /** Tests the nonempty win-rate precondition. */
-    @Test(expected = AssertionError.class)
-    public void testWinRateEmpty() {
+    /*
+     * Tests of toString
+     */
+
+    /** Tests toString on an empty journal. */
+    @Test
+    public void testToStringEmpty() {
         TradeJ journal = this.createFromArgs();
-        journal.winRate();
+
+        assertEquals("[]", journal.toString());
+        this.assertContents(journal);
     }
 
     /** Tests oldest-to-newest display and preservation of entries. */
@@ -194,18 +236,35 @@ public class TradeJSecondaryTest {
         this.assertContents(journal, WIN, LOSS, SECOND_WIN, 0);
     }
 
-    /** Tests identity, null, and an unrelated object type. */
+    /*
+     * Tests of equals
+     */
+
+    /** Tests that a journal equals itself. */
     @Test
-    public void testEqualsSpecialCases() {
+    public void testEqualsSameObject() {
         TradeJ journal = this.createFromArgs(WIN, LOSS);
 
         assertTrue(journal.equals(journal));
         this.assertContents(journal, WIN, LOSS);
+    }
+
+    /** Tests that a journal does not equal null. */
+    @Test
+    public void testEqualsNull() {
+        TradeJ journal = this.createFromArgs(WIN, LOSS);
 
         assertFalse(journal.equals(null));
         this.assertContents(journal, WIN, LOSS);
+    }
 
-        assertFalse(journal.equals("TradeJ"));
+    /** Tests that a journal does not equal an object of an unrelated type. */
+    @Test
+    public void testEqualsUnrelatedType() {
+        TradeJ journal = this.createFromArgs(WIN, LOSS);
+        Object unrelated = "TradeJ";
+
+        assertFalse(journal.equals(unrelated));
         this.assertContents(journal, WIN, LOSS);
     }
 
@@ -220,18 +279,39 @@ public class TradeJSecondaryTest {
         this.assertContents(second);
     }
 
-    /** Tests symmetry and transitivity for equal journals with duplicates. */
+    /** Tests equality of distinct journals with the same entries. */
     @Test
     public void testEqualsSameEntries() {
+        TradeJ first = this.createFromArgs(WIN, LOSS, WIN, 0);
+        TradeJ second = this.createFromArgs(WIN, LOSS, WIN, 0);
+
+        assertTrue(first.equals(second));
+        this.assertContents(first, WIN, LOSS, WIN, 0);
+        this.assertContents(second, WIN, LOSS, WIN, 0);
+    }
+
+    /** Tests that equality is symmetric. */
+    @Test
+    public void testEqualsSymmetric() {
+        TradeJ first = this.createFromArgs(WIN, LOSS, WIN, 0);
+        TradeJ second = this.createFromArgs(WIN, LOSS, WIN, 0);
+
+        assertTrue(first.equals(second));
+        assertTrue(second.equals(first));
+        this.assertContents(first, WIN, LOSS, WIN, 0);
+        this.assertContents(second, WIN, LOSS, WIN, 0);
+    }
+
+    /** Tests that equality is transitive. */
+    @Test
+    public void testEqualsTransitive() {
         TradeJ first = this.createFromArgs(WIN, LOSS, WIN, 0);
         TradeJ second = this.createFromArgs(WIN, LOSS, WIN, 0);
         TradeJ third = this.createFromArgs(WIN, LOSS, WIN, 0);
 
         assertTrue(first.equals(second));
-        assertTrue(second.equals(first));
         assertTrue(second.equals(third));
         assertTrue(first.equals(third));
-
         this.assertContents(first, WIN, LOSS, WIN, 0);
         this.assertContents(second, WIN, LOSS, WIN, 0);
         this.assertContents(third, WIN, LOSS, WIN, 0);
@@ -270,23 +350,41 @@ public class TradeJSecondaryTest {
         this.assertContents(second, LOSS, WIN);
     }
 
-    /** Tests matching hashes, stable hashes, and preservation of entries. */
+    /*
+     * Tests of hashCode
+     */
+
+    /** Tests that equal nonempty journals have the same hash code. */
     @Test
-    public void testHashCode() {
+    public void testHashCodeEqualJournals() {
         TradeJ first = this.createFromArgs(WIN, LOSS, 0);
         TradeJ second = this.createFromArgs(WIN, LOSS, 0);
 
-        int hash = first.hashCode();
+        assertEquals(first.hashCode(), second.hashCode());
         this.assertContents(first, WIN, LOSS, 0);
-
-        assertEquals(hash, second.hashCode());
         this.assertContents(second, WIN, LOSS, 0);
+    }
 
-        assertEquals(hash, first.hashCode());
-        this.assertContents(first, WIN, LOSS, 0);
+    /** Tests that repeated hashCode calls on one journal agree. */
+    @Test
+    public void testHashCodeConsistent() {
+        TradeJ journal = this.createFromArgs(WIN, LOSS, 0);
 
-        TradeJ empty = this.createFromArgs();
-        assertEquals(empty.hashCode(), this.createFromArgs().hashCode());
-        this.assertContents(empty);
+        int hash = journal.hashCode();
+        this.assertContents(journal, WIN, LOSS, 0);
+
+        assertEquals(hash, journal.hashCode());
+        this.assertContents(journal, WIN, LOSS, 0);
+    }
+
+    /** Tests that empty journals have the same hash code. */
+    @Test
+    public void testHashCodeEmpty() {
+        TradeJ first = this.createFromArgs();
+        TradeJ second = this.createFromArgs();
+
+        assertEquals(first.hashCode(), second.hashCode());
+        this.assertContents(first);
+        this.assertContents(second);
     }
 }

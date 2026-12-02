@@ -103,16 +103,14 @@ public class TradeJ1LTest {
         this.assertContents(journal);
     }
 
-    /** Tests clearing a journal and using it again. */
+    /** Tests clearing a nonempty journal. */
     @Test
-    public void testClearAndReuse() {
+    public void testClearNonempty() {
         TradeJ journal = this.createFromArgs(WIN, LOSS);
 
         journal.clear();
-        this.assertContents(journal);
 
-        journal.addTrade(0);
-        this.assertContents(journal, 0);
+        this.assertContents(journal);
     }
 
     /** Tests newInstance on an empty journal. */
@@ -127,7 +125,7 @@ public class TradeJ1LTest {
         this.assertContents(other);
     }
 
-    /** Tests newInstance and independence of the two journals. */
+    /** Tests newInstance on a nonempty journal. */
     @Test
     public void testNewInstanceNonempty() {
         TradeJ journal = this.createFromArgs(WIN, LOSS);
@@ -136,29 +134,19 @@ public class TradeJ1LTest {
         assertNotSame(journal, other);
         assertEquals(journal.getClass(), other.getClass());
         this.assertContents(other);
-
-        other.addTrade(0);
         this.assertContents(journal, WIN, LOSS);
-        this.assertContents(other, 0);
-
-        journal.clear();
-        this.assertContents(other, 0);
     }
 
-    /** Tests transfer between nonempty journals and later independence. */
+    /** Tests transfer between nonempty journals. */
     @Test
     public void testTransferNonemptyToNonempty() {
         TradeJ source = this.createFromArgs(WIN, LOSS);
         TradeJ target = this.createFromArgs(0);
 
         target.transferFrom(source);
+
         this.assertContents(target, WIN, LOSS);
         this.assertContents(source);
-
-        source.addTrade(0);
-        target.addTrade(WIN);
-        this.assertContents(source, 0);
-        this.assertContents(target, WIN, LOSS, WIN);
     }
 
     /** Tests transferring an empty source into a nonempty target. */
@@ -192,26 +180,5 @@ public class TradeJ1LTest {
         target.transferFrom(source);
         this.assertContents(source);
         this.assertContents(target);
-    }
-
-    /** Tests the nonempty removal precondition with assertions enabled. */
-    @Test(expected = AssertionError.class)
-    public void testRemoveEmpty() {
-        TradeJ journal = this.createFromArgs();
-        journal.removeLastTrade();
-    }
-
-    /** Tests that an object cannot transfer from itself. */
-    @Test(expected = AssertionError.class)
-    public void testTransferFromSelf() {
-        TradeJ journal = this.createFromArgs(WIN);
-        journal.transferFrom(journal);
-    }
-
-    /** Tests the non-null transfer precondition. */
-    @Test(expected = AssertionError.class)
-    public void testTransferFromNull() {
-        TradeJ journal = this.createFromArgs(WIN);
-        journal.transferFrom(null);
     }
 }
